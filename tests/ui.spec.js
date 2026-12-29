@@ -378,6 +378,7 @@ test("ideal open import displays infinity and survives memory export", async ({
   await expect(page.locator("#metric-swr")).toContainText("∞");
   await page.locator("#save-memory").click();
   await page.getByRole("button", { name: "Save trace", exact: true }).click();
+  await expect(page.locator("#memory-count")).toHaveText("1");
   await page.reload();
   await page.locator("[data-tab=memories]").click();
   await page.getByRole("button", { name: "Recall", exact: true }).click();
