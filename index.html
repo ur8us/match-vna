@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#10181c" />
+    <meta
+      name="description"
+      content="A precision RF workbench for RigExpert MATCH. USB sweeps, Smith chart, TDR, calibration, memories and antenna tools in your browser."
+    />
+    <title>MATCH VNA · RF workbench</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#workspace">Skip to measurements</a>
+    <header>
+      <a class="brand" href="./"
+        ><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+          <path
+            d="M3 25V11l8 14 7-14 7 14 8-14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+          /></svg
+        ><span>MATCH <b>VNA</b><small>RF WORKBENCH</small></span></a
+      >
+      <div class="header-mid">
+        <span class="status-dot" id="dot"></span
+        ><span id="device-label">Instrument offline</span
+        ><span id="device-detail">USB · one-port analysis</span>
+      </div>
+      <div class="header-actions">
+        <button id="demo">Explore demo</button
+        ><button id="connect" class="primary">
+          Connect MATCH <span>↗</span></button
+        ><button id="disconnect" hidden>Disconnect</button
+        ><button
+          id="theme"
+          aria-label="Toggle light theme"
+          title="Toggle light theme"
+        >
+          ◐
+        </button>
+      </div>
+    </header>
+    <div class="shell">
+      <aside>
+        <div class="eyebrow">ACQUISITION <span id="mode-badge">USB</span></div>
+        <h1>Find your match.</h1>
+        <p class="muted intro">
+          From the antenna to the feedline.<br />One connected workspace.
+        </p>
+        <form id="sweep-form">
+          <fieldset id="acquisition">
+            <div class="section-label">Frequency sweep <span>MHz</span></div>
+            <div class="two">
+              <label
+                >Start<input
+                  id="start"
+                  type="number"
+                  value="40"
+                  min="0.1"
+                  max="690"
+                  step="any"
+                  required /></label
+              ><label
+                >Stop<input
+                  id="stop"
+                  type="number"
+                  value="60"
+                  min="0.1"
+                  max="690"
+                  step="any"
+                  required
+              /></label>
+            </div>
+            <div class="two">
+              <label
+                >Center<input
+                  id="center"
+                  type="number"
+                  value="50"
+                  step="any" /></label
+              ><label
+                >Span<input
+                  id="span"
+                  type="number"
+                  value="20"
+                  min="0.001"
+                  step="any"
+              /></label>
+            </div>
+            <label
+              >Band preset<select id="band">
+                <option value="">Custom span</option>
+                <option value="1,30">HF overview · 1–30 MHz</option>
+                <option value="3.5,4">80 m</option>
+                <option value="7,7.3">40 m</option>
+                <option value="14,14.35">20 m</option>
+                <option value="28,29.7">10 m</option>
+                <option value="45,55">6 m antenna · 45–55 MHz</option>
+                <option value="50,54">6 m band · 50–54 MHz</option>
+                <option value="144,148">2 m</option>
+                <option value="430,440">70 cm</option>
+              </select></label
+            >
+            <div class="two">
+              <label
+                >Points<select id="points">
+                  <option>101</option>
+                  <option selected>401</option>
+                  <option>801</option>
+                  <option>1601</option>
+                  <option>4097</option>
+                </select></label
+              ><label
+                >Averages<select id="averages">
+                  <option value="1">1 · fastest</option>
+                  <option value="2">2 sweeps</option>
+                  <option value="4">4 sweeps</option>
+                  <option value="8">8 sweeps</option>
+                  <option value="16">16 sweeps</option>
+                </select></label
+              >
+            </div>
+            <label class="check"
+              ><input type="checkbox" id="continuous" /> Repeat
+              continuously</label
+            >
+          </fieldset>
+          <div class="run-row">
+            <button class="primary" id="sweep" type="submit">
+              ▶ &nbsp; Run sweep</button
+            ><button
+              id="stop-sweep"
+              type="button"
+              disabled
+              aria-label="Stop sweep"
+            >
+              ■
+            </button>
+          </div>
+          <progress
+            id="progress"
+            max="1"
+            value="0"
+            aria-label="Sweep progress"
+          ></progress>
+        </form>
+        <div class="section-label">Reference plane</div>
+        <div class="two">
+          <label
+            >System Z₀ · Ω<input
+              id="z0"
+              type="number"
+              value="50"
+              min="1"
+              max="1000"
+              step="any" /></label
+          ><label
+            >Velocity factor<input
+              id="vf"
+              type="number"
+              value="0.66"
+              min="0.01"
+              max="1"
+              step="0.01"
+          /></label>
+        </div>
+        <label
+          >Cable velocity preset<select id="cable-preset">
+            <option value="">Custom / measured VF</option>
+            <option value="0.66">Solid polyethylene · nominal 0.66</option>
+            <option value="0.82">Foamed polyethylene · nominal 0.82</option>
+            <option value="1">Air · approximately 1.00</option>
+          </select></label
+        ><label
+          >Port extension · m<input
+            id="extension"
+            type="number"
+            value="0"
+            min="-10000"
+            max="10000"
+            step="0.01"
+        /></label>
+        <p class="hint">
+          Positive length removes a lossless line at the selected Z₀ and
+          velocity factor.
+        </p>
+        <label class="check"
+          ><input id="cal-enabled" type="checkbox" /> Apply host OSL
+          calibration</label
+        >
+        <p id="cal-state" class="hint">
+          Instrument calibration · no host correction
+        </p>
+        <div class="aside-bottom">
+          <span class="tiny-led"></span> LOCAL FIRST
+          <p>
+            Your measurements stay in this browser.<br />Export a session to
+            keep a backup.
+          </p>
+          <button id="help-shortcut" class="text-button">
+            Measurement guide ↗
+          </button>
+        </div>
+      </aside>
+      <main id="workspace">
+        <div class="workspace-heading">
+          <div>
+            <div class="eyebrow">
+              THE RF BENCH <span id="source-label">NO TRACE</span>
+            </div>
+            <h2 id="trace-title">A clearer view of your antenna</h2>
+          </div>
+          <div class="toolbar">
+            <button id="save-memory">＋ Save memory</button
+            ><label class="button" for="import">↥ Import</label
+            ><input
+              id="import"
+              type="file"
+              accept=".s1p,.csv,.json,.asd"
+              hidden
+            /><select id="export-format" aria-label="Export format">
+              <option value="s1p">Touchstone .s1p</option>
+              <option value="csv">CSV data</option>
+              <option value="json">Trace JSON</option>
+              <option value="session">Full session</option>
+              <option value="svg">Chart SVG</option>
+              <option value="asd">AntScope2 .asd</option></select
+            ><button id="export">↧ Export</button>
+          </div>
+        </div>
+        <div id="notice" role="status" aria-live="polite">
+          Connect your MATCH to acquire a sweep, import a measurement, or
+          explore the demo.
+        </div>
+        <div class="metrics">
+          <div>
+            <span>MINIMUM SWR</span><strong id="metric-swr">—</strong
+            ><small id="metric-frequency">Awaiting measurement</small>
+          </div>
+          <div>
+            <span>IMPEDANCE AT MINIMUM</span><strong id="metric-z">—</strong
+            ><small>Resistance + j reactance · Ω</small>
+          </div>
+          <div>
+            <span>2:1 SWR BANDWIDTH</span><strong id="metric-bw">—</strong
+            ><small id="metric-range">Contiguous around minimum</small>
+          </div>
+          <div>
+            <span>RETURN LOSS AT MINIMUM</span><strong id="metric-rl">—</strong
+            ><small id="metric-points">No samples yet</small>
+          </div>
+        </div>
+        <nav class="tabs" aria-label="Workspace views">
+          <button class="active" data-tab="overview">Overview</button
+          ><button data-tab="impedance">Impedance</button
+          ><button data-tab="time">Time domain</button
+          ><button data-tab="memories">
+            Memories <span id="memory-count">0</span></button
+          ><button data-tab="calibration">Calibration</button
+          ><button data-tab="tools">RF tools</button
+          ><button data-tab="guide">Guide</button>
+        </nav>
+        <section id="panel-overview" class="panel active">
+          <div class="chart-toolbar">
+            <span
+              ><i class="legend live"></i>
+              <span id="live-name">Active trace</span>
+              <span id="overlay-legend"></span
+            ></span>
+            <div>
+              <label class="inline"
+                >Layout<select id="layout">
+                  <option value="all">Six charts</option>
+                  <option value="essential">SWR + R/X + Smith</option>
+                </select></label
+              ><button id="reset-zoom">Reset view</button>
+            </div>
+          </div>
+          <details class="chart-settings">
+            <summary>Chart settings & comparison</summary>
+            <div class="controls-row">
+              <label
+                >SWR ceiling<select id="swr-ceiling">
+                  <option value="auto">Auto (up to 20:1)</option>
+                  <option>2</option>
+                  <option>3</option>
+                  <option>5</option>
+                  <option>10</option>
+                  <option>20</option>
+                  <option>50</option>
+                </select></label
+              ><label
+                >Impedance model<select id="rx-model">
+                  <option value="series">Series R + jX</option>
+                  <option value="parallel">Parallel Rp ‖ jXp</option>
+                </select></label
+              ><label
+                >R/X limit · Ω (0 = auto)<input
+                  id="rx-limit"
+                  type="number"
+                  value="0"
+                  min="0"
+                  max="1000000"
+                  step="any" /></label
+              ><label
+                >Compare with memory<select id="compare-memory">
+                  <option value="">No reference</option>
+                </select></label
+              >
+            </div>
+            <p id="comparison-result" class="hint">
+              Choose a memory to see deltas at the active marker. Values are
+              interpolated within its measured span.
+            </p>
+          </details>
+          <div class="charts" id="overview-charts">
+            <article class="chart-card">
+              <div class="chart-title">
+                <h3>Standing wave ratio</h3>
+                <span>SWR · :1</span>
+              </div>
+              <div
+                id="chart-swr"
+                class="plot"
+                tabindex="0"
+                aria-label="SWR chart. Click to move marker. Arrow keys move one point."
+              ></div>
+            </article>
+            <article class="chart-card">
+              <div class="chart-title">
+                <h3>Complex impedance</h3>
+                <span
+                  ><i class="legend live"></i> R <i class="legend orange"></i> X
+                  · Ω</span
+                >
+              </div>
+              <div
+                id="chart-rx"
+                class="plot"
+                tabindex="0"
+                aria-label="Resistance and reactance chart"
+              ></div>
+            </article>
+            <article class="chart-card smith-card">
+              <div class="chart-title">
+                <h3>Smith chart</h3>
+                <span>Z / Z₀</span>
+              </div>
+              <div
+                id="chart-smith"
+                class="plot smith"
+                tabindex="0"
+                aria-label="Smith chart"
+              ></div>
+            </article>
+            <article class="chart-card extra">
+              <div class="chart-title">
+                <h3>Return loss</h3>
+                <span>−20 log |Γ| · dB</span>
+              </div>
+              <div
+                id="chart-rl"
+                class="plot"
+                tabindex="0"
+                aria-label="Return loss chart"
+              ></div>
+            </article>
+            <article class="chart-card extra">
+              <div class="chart-title">
+                <h3>Reflection phase</h3>
+                <span>∠ S11 · degrees</span>
+              </div>
+              <div
+                id="chart-phase"
+                class="plot"
+                tabindex="0"
+                aria-label="Reflection phase chart"
+              ></div>
+            </article>
+            <article class="chart-card extra">
+              <div class="chart-title">
+                <h3>Distance to reflection</h3>
+                <span>Band-pass impulse · m</span>
+              </div>
+              <div
+                id="chart-tdr"
+                class="plot"
+                aria-label="Distance to reflection chart"
+              ></div>
+            </article>
+          </div>
+        </section>
+        <section id="panel-impedance" class="panel">
+          <div class="charts">
+            <article class="chart-card">
+              <div class="chart-title">
+                <h3>Smith chart · impedance plane</h3>
+                <span>Normalized Z</span>
+              </div>
+              <div id="chart-smith-large" class="plot smith large"></div>
+            </article>
+            <article class="chart-card">
+              <div class="chart-title">
+                <h3>Impedance magnitude</h3>
+                <span>|Z| · Ω</span>
+              </div>
+              <div id="chart-z" class="plot large"></div>
+            </article>
+            <article class="chart-card">
+              <div class="chart-title">
+                <h3>Reflection group delay</h3>
+                <span>−dφ / dω · ns</span>
+              </div>
+              <div id="chart-delay" class="plot"></div>
+            </article>
+            <article class="chart-card">
+              <div class="chart-title">
+                <h3>Mismatch loss</h3>
+                <span>−10 log (1 − |Γ|²) · dB</span>
+              </div>
+              <div id="chart-loss" class="plot"></div>
+            </article>
+          </div>
+          <p class="hint">
+            Group delay is reflection delay, not transmission delay. Phase and
+            delay become unreliable close to a perfect match.
+          </p>
+        </section>
+        <section id="panel-time" class="panel">
+          <div class="section-card">
+            <div class="section-label">
+              Time-domain transform <span>Computed from complex S11</span>
+            </div>
+            <div class="controls-row">
+              <label
+                >Response<select id="tdr-mode">
+                  <option value="bandpass">Band-pass impulse magnitude</option>
+                  <option value="lowpass">Low-pass impulse (signed)</option>
+                  <option value="step">Low-pass step reflection</option>
+                  <option value="impedance">Low-pass step impedance</option>
+                </select></label
+              ><label
+                >Window<select id="tdr-window">
+                  <option value="hann">Hann · lower sidelobes</option>
+                  <option value="rectangular">
+                    Rectangular · finer resolution
+                  </option>
+                </select></label
+              ><label
+                >Display distance · m<input
+                  id="tdr-distance"
+                  type="number"
+                  value="100"
+                  min="0.1"
+                  max="100000"
+                  step="any" /></label
+              ><label
+                >Vertical scale<select id="tdr-scale">
+                  <option value="auto">Auto</option>
+                  <option value="-1,1">−1 to +1 · reflection</option>
+                  <option value="0,200">0–200 Ω · impedance</option>
+                  <option value="0,1000">0–1000 Ω · impedance</option>
+                </select></label
+              ><button id="tdr-preset">Set TDR sweep</button>
+            </div>
+            <p id="tdr-info" class="hint">
+              Acquire a linear sweep. For low-pass modes, use the TDR sweep
+              preset.
+            </p>
+          </div>
+          <article class="chart-card">
+            <div class="chart-title">
+              <h3>Cable response</h3>
+              <span id="tdr-units">Magnitude · m</span>
+            </div>
+            <div id="chart-time" class="plot tall"></div>
+          </article>
+          <p id="tdr-cursor" class="cursor-readout">
+            Click the time-domain chart to inspect distance, delay and response.
+          </p>
+          <p class="hint">
+            Distance includes the round-trip factor of 2. Wider bandwidth
+            resolves closer discontinuities. More points extend the unambiguous
+            range; zero padding only interpolates. Low-pass modes estimate DC
+            and assume a low-pass device. Band-pass magnitude does not
+            distinguish an open from a short. Hann broadens the response
+            relative to the nominal resolution.
+          </p>
+        </section>
+        <section id="panel-memories" class="panel">
+          <div class="section-card">
+            <h3>Trace memories</h3>
+            <p class="muted">
+              Save, rename, recall and overlay measurements. Memories include
+              the processed trace and acquisition metadata. Up to 20 traces are
+              stored on this browser.
+            </p>
+            <div id="memory-list" class="memory-list"></div>
+            <h4 class="memory-heading">Saved on the MATCH</h4>
+            <p class="hint">
+              Read saved measurement slots from the connected analyzer.
+              Importing does not modify or erase instrument memory.
+            </p>
+            <button id="device-memories">Read instrument directory</button>
+            <div id="device-memory-list"></div>
+          </div>
+        </section>
+        <section id="panel-calibration" class="panel">
+          <div class="section-card">
+            <div class="eyebrow">REFERENCE PLANE CORRECTION</div>
+            <h3>Open · Short · Load</h3>
+            <p class="muted">
+              Capture three known standards at the end of your test cable using
+              the same sweep. This host-side, three-term error correction is
+              applied to the instrument’s reported impedance. Keep the
+              analyzer’s own calibration state unchanged between captures and
+              measurements.
+            </p>
+            <div class="controls-row">
+              <label
+                >Profile name<input
+                  id="cal-name"
+                  value="My test cable"
+                  maxlength="60" /></label
+              ><label
+                >Open C · pF<input
+                  id="cal-open"
+                  type="number"
+                  value="0"
+                  min="0"
+                  max="1000"
+                  step="any" /></label
+              ><label
+                >Short L · nH<input
+                  id="cal-short"
+                  type="number"
+                  value="0"
+                  min="0"
+                  max="1000"
+                  step="any" /></label
+              ><label
+                >Load · Ω<input
+                  id="cal-load"
+                  type="number"
+                  value="50"
+                  min="1"
+                  max="1000"
+                  step="any" /></label
+              ><label
+                >Standard delay · ps<input
+                  id="cal-delay"
+                  type="number"
+                  value="0"
+                  min="0"
+                  max="1000000"
+                  step="any"
+              /></label>
+            </div>
+            <div class="cal-steps">
+              <div>
+                <span>01</span>
+                <h4>Open</h4>
+                <p>Connect your open standard.</p>
+                <button data-capture="open">Capture open</button
+                ><small id="capture-open">Not captured</small>
+              </div>
+              <div>
+                <span>02</span>
+                <h4>Short</h4>
+                <p>Connect your short standard.</p>
+                <button data-capture="short">Capture short</button
+                ><small id="capture-short">Not captured</small>
+              </div>
+              <div>
+                <span>03</span>
+                <h4>Load</h4>
+                <p>Connect your known load.</p>
+                <button data-capture="load">Capture load</button
+                ><small id="capture-load">Not captured</small>
+              </div>
+            </div>
+            <div class="toolbar">
+              <button id="cal-build" class="primary">Create profile</button
+              ><button id="cal-clear">Clear captures</button>
+            </div>
+            <p class="hint">
+              Use kit manufacturer values. Zero parasitics means ideal
+              standards, not a precision kit model. Physically connect the named
+              standard before each capture. Device factory calibration is never
+              overwritten.
+            </p>
+            <div id="cal-profiles"></div>
+          </div>
+        </section>
+        <section id="panel-tools" class="panel">
+          <div class="tools-grid">
+            <div class="section-card">
+              <div class="eyebrow">AT ACTIVE MARKER</div>
+              <h3>L-network matching</h3>
+              <p class="hint">
+                Ideal lossless two-element solutions from the marker impedance
+                to system Z₀. Values apply only at that frequency.
+              </p>
+              <div id="matching-results">
+                Acquire a measurement to calculate matching networks.
+              </div>
+            </div>
+            <div class="section-card">
+              <h3>Wavelength & antenna lengths</h3>
+              <label
+                >Frequency · MHz<input
+                  id="calc-freq"
+                  type="number"
+                  value="50"
+                  min="0.001"
+                  step="any" /></label
+              ><label
+                >Wire shortening factor<input
+                  id="calc-factor"
+                  type="number"
+                  value="0.95"
+                  min="0.01"
+                  max="1"
+                  step="0.01"
+              /></label>
+              <div id="length-results" class="calculation"></div>
+            </div>
+            <div class="section-card">
+              <h3>Reflection calculator</h3>
+              <div class="two">
+                <label
+                  >Resistance · Ω<input
+                    id="calc-r"
+                    type="number"
+                    value="50"
+                    min="0"
+                    step="any" /></label
+                ><label
+                  >Reactance · Ω<input
+                    id="calc-x"
+                    type="number"
+                    value="25"
+                    step="any"
+                /></label>
+              </div>
+              <div id="reflection-results" class="calculation"></div>
+            </div>
+            <div class="section-card">
+              <h3>Cable length ↔ delay</h3>
+              <label
+                >Round-trip reflection delay · ns<input
+                  id="calc-delay"
+                  type="number"
+                  value="100"
+                  min="0"
+                  step="any"
+              /></label>
+              <div id="cable-results" class="calculation"></div>
+              <label
+                >Known cable length · m<input
+                  id="known-length"
+                  type="number"
+                  value="10"
+                  min="0.001"
+                  step="any"
+              /></label>
+              <div id="vf-results" class="calculation"></div>
+              <button id="apply-vf">Use calculated VF</button>
+              <p class="hint">
+                Uses the sidebar velocity factor. For a known cable length, VF =
+                2L / (c × reflection delay). Loss and dispersion are not
+                included.
+              </p>
+            </div>
+          </div>
+        </section>
+        <section id="panel-guide" class="panel">
+          <div class="section-card prose">
+            <h3>Your browser is the RF bench.</h3>
+            <p>
+              Use desktop Chrome or Edge to connect a MATCH over USB. Close
+              AntScope and other analyzer software first. Only one instrument
+              should be connected. Firefox and Safari can explore demos and
+              imported files.
+            </p>
+            <h4>Measure and compare</h4>
+            <p>
+              Set the sweep, run it, then click any frequency chart to move the
+              active marker. Drag across a frequency chart to zoom the display.
+              Double-click resets the view. Arrow keys step the marker. Save
+              memories to overlay traces and compare changes. Display zoom does
+              not acquire more points; use “Sweep view” to remeasure the visible
+              frequency range.
+            </p>
+            <h4>Reference plane and calibration</h4>
+            <p>
+              System Z₀ changes the reference impedance used for SWR and
+              reflection charts. OSL uses the 50 Ω measurement representation,
+              then the app renormalizes to your selected Z₀. Port extension
+              rotates reflection phase to remove a lossless feedline. Capture
+              standards with identical sweeps, then reconnect the antenna.
+              Profiles are restricted to their calibrated frequency span and
+              original instrument; interpolation is linear in complex
+              coefficients.
+            </p>
+            <h4>Time domain</h4>
+            <p>
+              A narrow antenna sweep cannot resolve short cable faults. Use a
+              broad, uniform sweep. “Set TDR sweep” selects harmonically related
+              frequencies. Low-pass step impedance is a band-limited estimate
+              with an estimated DC value; near open circuits its value may
+              diverge. Treat multiple reflections, lossy lines and bandwidth
+              limits carefully.
+            </p>
+            <h4>Files and privacy</h4>
+            <p>
+              Import Touchstone 1.x S11 RI/MA/DB files, AntScope2 .asd, AntScope
+              Zplots CSV in MHz, CSV in Hz/R/X, or exported JSON. Trace exports
+              contain the displayed, corrected data. Full sessions preserve raw
+              acquisition data, settings, memories and calibration. Browser
+              storage can be cleared; exported sessions are your backup. Nothing
+              is uploaded.
+            </p>
+            <h4>Instrument limits</h4>
+            <p>
+              This is a one-port reflection workbench. MATCH does not provide
+              S21 or two-port measurements. The app respects the device-reported
+              license range. RF measurements are for passive, unpowered loads;
+              disconnect transmitters before attaching an analyzer.
+            </p>
+            <h4>Methods and references</h4>
+            <ul>
+              <li>
+                <a
+                  href="https://old.rigexpert.com/data-exchange-with-rigexpert-antenna-analyzers/"
+                  target="_blank"
+                  rel="noreferrer"
+                  >RigExpert measurement command reference</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/rigexpert/AntScope2"
+                  target="_blank"
+                  rel="noreferrer"
+                  >RigExpert AntScope2 interoperability reference</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://helpfiles.keysight.com/csg/e5055a/Time/TimeDomain.htm"
+                  target="_blank"
+                  rel="noreferrer"
+                  >Keysight time-domain measurement guidance</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://scikit-rf.readthedocs.io/en/latest/api/calibration/generated/skrf.calibration.calibration.OnePort.html"
+                  target="_blank"
+                  rel="noreferrer"
+                  >One-port calibration error model</a
+                >
+              </li>
+            </ul>
+          </div>
+        </section>
+        <section class="marker-panel">
+          <div class="marker-header">
+            <div>
+              <h3>Markers</h3>
+              <span>Linked across frequency charts</span>
+            </div>
+            <div class="toolbar">
+              <button id="add-marker">＋ Marker</button
+              ><button id="min-marker">↓ Minimum SWR</button
+              ><button id="resonance-marker">X = 0</button
+              ><button id="sweep-view">Sweep view</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Marker</th>
+                  <th>Frequency · MHz</th>
+                  <th>SWR</th>
+                  <th>R · Ω</th>
+                  <th>X · Ω</th>
+                  <th>Return loss · dB</th>
+                  <th>Phase · °</th>
+                  <th>Δf to M1 · MHz</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="markers"></tbody>
+            </table>
+          </div>
+        </section>
+        <footer>
+          <span
+            >MATCH VNA <b>1.0</b> <span class="footer-dot">·</span> Independent
+            community software</span
+          ><span id="acquisition-info">Ready when you are.</span>
+        </footer>
+      </main>
+    </div>
+    <dialog id="save-dialog">
+      <form method="dialog">
+        <h3>Save trace memory</h3>
+        <label>Name<input id="memory-name" maxlength="60" required /></label>
+        <div class="toolbar">
+          <button value="cancel" formnovalidate>Cancel</button
+          ><button value="save" class="primary">Save trace</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
