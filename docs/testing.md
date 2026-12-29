@@ -29,6 +29,14 @@ A revision 1 MATCH, application firmware 1.15.2a, Pro profile, was connected to 
 
 A minimum-SWR frequency is not necessarily a zero-reactance resonance. These are measurements of the connected antenna and feed system at the analyzer reference plane, with factory-reported impedance and no additional physical OSL calibration.
 
+## Published release
+
+[GitHub Actions run 52577927411](https://github.com/ur8us/match-vna/actions/runs/52577927411) passed all 33 numerical/protocol tests and 105 browser checks and deployed the site. The deployed HTML, stylesheet, application and HID modules were compared byte-for-byte with the local release.
+
+A final native WebHID test at **https://ur8us.github.io/match-vna/** acquired 101 points from 50–52 MHz in 13.926 seconds. The best match was **51.300 MHz, SWR 1.013, 49.88 + j0.64 Ω**. The instrument disconnected cleanly afterward; no browser exceptions were observed. Small differences from the earlier sweep are normal measurement variation.
+
+The published page was also exercised in the built-in browser: demo and impedance views, real recorded-trace import, minimum marker, browser-memory save and band presets worked, with no console errors. The earlier 401-point antenna trace was left saved locally in that browser; it was not uploaded to GitHub.
+
 ## Built-in browser inspection
 
 The built-in browser was used to inspect the actual UI and exercise demo acquisition, all analysis tabs, actual recorded antenna-trace import, linked markers, a 50 MHz marker, memory saving and exact reference comparison, chart scaling, matching calculators, full-width Smith/SWR/R–X plots and broad-band TDR modes. Its console was checked for errors. The test identified and fixed a stale TDR cursor value when changing response mode. Desktop and 390-pixel mobile layouts are also covered by browser automation.
